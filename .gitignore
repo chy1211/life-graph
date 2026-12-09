@@ -51,3 +51,8 @@ Thumbs.db
 
 # Demo generated data
 demo_data/
+
+# Frontend build output & dependencies
+web/dist/
+web/frontend/node_modules/
+web/frontend/.vite/

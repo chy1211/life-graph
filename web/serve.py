@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 WEB_DIR = str(Path(__file__).resolve().parent)
+DIST_DIR = os.path.join(WEB_DIR, "dist")
 ROOT_DIR = str(Path(__file__).resolve().parents[1])
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
@@ -35,9 +36,10 @@ from src.config import Config
 DEFAULT_HOST = os.environ.get("PDI_WEB_HOST", "127.0.0.1")
 DEFAULT_PORT = int(os.environ.get("PDI_WEB_PORT", "8099"))
 
-STATIC_PAGES = {"/v2.html", "/v2.css"}
+STATIC_PAGES = {"/v2.html"}
 SITE = ("/", "/index.html", "/v2", "/v2/", "/chat", "/chat/")
 STATIC_MEDIA_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+ASSET_EXT = (".js", ".css", ".svg", ".woff2", ".woff", ".png", ".jpg", ".webp", ".map")
 RUNS = (
     ("main", "level1_v2"),
     ("l15", "level15_v2"),
@@ -80,9 +82,18 @@ def _expected_token(password: str) -> str:
     return hmac.new(password.encode("utf-8"), b"life-graph-web-session-v1", hashlib.sha256).hexdigest()
 
 
+def _is_safe_asset(path: str) -> bool:
+    return (
+        path.startswith("/assets/")
+        and ".." not in path
+        and path.count("/") == 2
+        and path.lower().endswith(ASSET_EXT)
+    )
+
+
 def static_allowed(path: str) -> bool:
     path = urlparse(path).path
-    if path in STATIC_PAGES:
+    if path in STATIC_PAGES or _is_safe_asset(path):
         return True
     return (
         path.startswith("/gmaps/")
@@ -95,6 +106,14 @@ def static_allowed(path: str) -> bool:
 class DashboardHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
+
+    def translate_path(self, path):
+        clean = urlparse(path).path
+        if clean == "/v2.html" or _is_safe_asset(clean):
+            candidate = os.path.join(DIST_DIR, clean.lstrip("/"))
+            if os.path.isfile(candidate):
+                return candidate
+        return super().translate_path(path)
 
     def _is_authenticated(self) -> bool:
         pw = _web_password()
@@ -150,10 +169,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         return not origin or urlparse(origin).netloc == self.headers.get("Host", "")
 
     def end_headers(self):
-        if self.path.endswith(".html"):
+        clean = urlparse(self.path).path
+        if clean.endswith(".html"):
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Pragma", "no-cache")
             self.send_header("Expires", "0")
+        elif clean.startswith("/assets/"):
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
         super().end_headers()
 
     def _send_favicon_204(self):

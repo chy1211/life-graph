@@ -1,3 +1,13 @@
+FROM node:20-slim AS frontend-builder
+
+WORKDIR /app/web/frontend
+
+COPY web/frontend/package.json web/frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY web/frontend ./
+RUN npm run build
+
 FROM python:3.12-slim
 
 ARG INSTALL_OPTIONAL=false
@@ -16,6 +26,7 @@ RUN pip install --no-cache-dir -r requirements.txt && \
 COPY pdi.py config.example.yaml .env.example LICENSE ./
 COPY src ./src
 COPY web ./web
+COPY --from=frontend-builder /app/web/dist ./web/dist
 COPY agent_api ./agent_api
 COPY local ./local
 

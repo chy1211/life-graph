@@ -11,3 +11,6 @@ __pycache__/
 *.pyo
 .venv/
 venv/
+web/dist/
+web/frontend/node_modules/
+web/frontend/.vite/
