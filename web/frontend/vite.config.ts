@@ -11,6 +11,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         v2: resolve(__dirname, 'v2.html'),
+        friend: resolve(__dirname, 'friend.html'),
       },
     },
   },

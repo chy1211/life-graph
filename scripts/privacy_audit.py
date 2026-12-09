@@ -29,7 +29,7 @@ BUILTIN_RULES: list[tuple[str, str]] = [
     ("tailscale_ip", r"\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b"),
     ("tw_phone", r"\b09\d{2}[-\s]?\d{3}[-\s]?\d{3}\b"),
     ("hardcoded_home", r"/home/ubuntu\b|/Users/[A-Za-z0-9_.-]+/|C:[/\\]Users[/\\][A-Za-z0-9_.-]+"),
-    ("legacy_repo", r"personal-data-inventory|friend_chat|friend_quiz|life_friends|blindtest"),
+    ("legacy_repo", r"personal-data-inventory|life_friends|blindtest"),
 ]
 
 EMAIL_RX = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")

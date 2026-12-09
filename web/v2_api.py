@@ -1281,8 +1281,54 @@ def capabilities(query):
             "health": os.path.exists(_t.health_db()),
             "medical": os.path.exists(_t.medical_db()),
             "music": os.path.exists(_m._db_path()),
+            "friends": Config.load().friend_chat_enabled,
         },
     }
+
+
+def _friends_enabled() -> bool:
+    return Config.load().friend_chat_enabled
+
+
+def _friends_overview(_q):
+    import friend_chat as fc
+    import friend_quiz as fq
+    return {**fc.overview(), "quiz": fq.summary()}
+
+
+def _friend_log(q):
+    import friend_chat as fc
+    return fc.logs((q.get("person") or [""])[0])
+
+
+def _friend_quiz_review(q):
+    import friend_quiz as fq
+    return fq.review((q.get("person") or [""])[0])
+
+
+def _post_friend_link(body):
+    import friend_chat as fc
+    return fc.create_link(body.get("person"), body.get("note", ""))
+
+
+def _post_friend_revoke(body):
+    import friend_chat as fc
+    return fc.revoke_link(body.get("token"))
+
+
+def _post_friend_correct(body):
+    import friend_chat as fc
+    return fc.add_correction(body.get("line"), body.get("text"))
+
+
+def _post_friend_correct_delete(body):
+    import friend_chat as fc
+    return fc.delete_correction(body.get("id"))
+
+
+def _post_friend_quiz_build(body):
+    import friend_quiz as fq
+    return fq.start(body.get("person"))
 
 
 ROUTES = {
@@ -1304,6 +1350,9 @@ ROUTES = {
     "merge_preview": merge_preview,
     "identity_job": identity_job,
     "self_status": self_status,
+    "friends": _friends_overview,
+    "friend_log": _friend_log,
+    "friend_quiz_review": _friend_quiz_review,
 }
 import takeout_api as _takeout  # noqa: E402
 ROUTES.update(_takeout.ROUTES)
@@ -1321,12 +1370,23 @@ POST_ROUTES = {
     "self_status": post_self_status,
     "self_recent": post_self_recent,
     "self_recent_draft": lambda body: self_recent_draft(),
+    "friend_link": _post_friend_link,
+    "friend_revoke": _post_friend_revoke,
+    "friend_correct": _post_friend_correct,
+    "friend_correct_delete": _post_friend_correct_delete,
+    "friend_quiz_build": _post_friend_quiz_build,
 }
 POST_ROUTES.update(_models.POST_ROUTES)
 IDENTITY_WRITES = {"merge", "split", "rename"}
+FRIEND_ADMIN_ROUTES = {
+    "friends", "friend_log", "friend_quiz_review",
+    "friend_link", "friend_revoke", "friend_correct", "friend_correct_delete", "friend_quiz_build",
+}
 
 
 def handle(name, query):
+    if name in FRIEND_ADMIN_ROUTES and not _friends_enabled():
+        return 404, {"error": "朋友聊天模組未啟用"}
     fn = ROUTES.get(name)
     if not fn:
         return 404, {"error": "unknown endpoint"}
@@ -1334,6 +1394,8 @@ def handle(name, query):
 
 
 def handle_post(name, body):
+    if name in FRIEND_ADMIN_ROUTES and not _friends_enabled():
+        return 404, {"error": "朋友聊天模組未啟用"}
     fn = POST_ROUTES.get(name)
     if not fn:
         return 404, {"error": "unknown endpoint"}

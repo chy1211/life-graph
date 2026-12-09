@@ -20,6 +20,11 @@ STAGES = [
     ("mirror_plan", "分身鏡像對話（#/chat）", "規劃查詢", "讀對話，決定要查哪些事件、月摘要、Google 或健康資料；需輸出穩定 JSON"),
     ("mirror_answer", "分身鏡像對話（#/chat）", "回話", "用你的語氣回覆（建議選中文口語自然、指令跟隨穩定的模型）"),
     ("mirror_check", "分身鏡像對話（#/chat）", "事實校對", "對照查到的資料，刪改講錯的主詞或未查證的細節"),
+    ("friend_plan", "朋友聊天與盲測（選配）", "規劃查詢", "幫朋友聊天決定要查哪些共同事件；未設時沿用鏡像規劃模型"),
+    ("friend_answer", "朋友聊天與盲測（選配）", "回話", "以你平常對該朋友的語氣回覆；未設時沿用鏡像回話模型"),
+    ("friend_check", "朋友聊天與盲測（選配）", "事實校對", "檢查朋友回覆是否洩漏第三人私事或編造細節；未設時沿用鏡像校對模型"),
+    ("quiz_generate", "朋友聊天與盲測（選配）", "產生盲測題", "為舊對話產生分身回覆作為盲測選項；未設時沿用鏡像回話模型"),
+    ("quiz_check", "朋友聊天與盲測（選配）", "盲測題校對", "校對盲測題分身選項避免超前洩漏資訊；未設時沿用鏡像校對模型"),
     ("recent_draft", "我的現況（#/status）", "最近近況草稿", "從最近幾週你自己的訊息整理近況摘要"),
     ("level1", "萃取管線（CLI）", "L1 對話事件萃取", "批次抽取每段對話的事件與情感摘要"),
     ("level15", "萃取管線（CLI）", "L1.5 跨對話身分比對", "比對跨頻道同一人物與暱稱"),
@@ -63,11 +68,23 @@ def _read(cfg: Config | None = None) -> dict:
         return _cache["data"]
 
 
+FRIEND_STAGES = {"friend_plan", "friend_answer", "friend_check", "quiz_generate", "quiz_check"}
+STAGE_FALLBACK = {
+    "friend_plan": "mirror_plan",
+    "friend_answer": "mirror_answer",
+    "friend_check": "mirror_check",
+    "quiz_generate": "mirror_answer",
+    "quiz_check": "mirror_check",
+}
+
+
 def _default_chain(stage: str, cfg: Config | None = None) -> list[str]:
     c = cfg or _cfg()
     # 讀 config.yaml 的 llm.stages，不讀覆寫檔
     raw = (c.raw.get("llm") or {}).get("stages") or {}
     val = raw.get(stage)
+    if not val and stage in STAGE_FALLBACK:
+        val = raw.get(STAGE_FALLBACK[stage])
     if isinstance(val, list) and val:
         return [str(x).strip() for x in val if str(x).strip()]
     if isinstance(val, str) and val.strip():
@@ -130,6 +147,7 @@ def page(q):
                 "custom": k in saved,
             }
             for k, g, s, h in STAGES
+            if cfg.friend_chat_enabled or k not in FRIEND_STAGES
         ],
         "models": ids,
         "notes": notes,

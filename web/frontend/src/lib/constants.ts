@@ -10,6 +10,7 @@ export const NAV: readonly [string, string, string][] = [
 
 export const MORE_NAV: readonly [string, string, string?][] = [
   ['status', '我的現況'],
+  ['friends', '朋友聊天', 'friends'],
   ['google', 'Google 紀錄', 'google'],
   ['health', '健康', 'health'],
   ['music', '音樂', 'music'],

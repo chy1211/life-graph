@@ -10,7 +10,8 @@
 2. **不要把大量原始對話印到終端機或回覆中**：除錯時只看統計筆數、檔名、前 3–5 筆去識別化樣本或結構欄位，避免把使用者的私訊全文塞進對話紀錄。
 3. **禁止索取或記錄帳號憑證**：不要請使用者提供 Discord Token、iPhone 備份密碼或明文 API Key 到對話中；請引導使用者自己寫進 `.env` 或本機互動輸入。
 4. **預設僅綁定本機**：啟動 Web 介面時維持預設 `127.0.0.1:8099`。若使用者要透過反向代理對外開放，務必先確認 `.env` 已設定強密碼 `PDI_WEB_PASSWORD`。
-5. **修改程式碼後提交前必跑稽核**：若有協助使用者二次開發並準備推送，先跑 `python3 -m unittest discover -s tests` 與 `python3 scripts/privacy_audit.py`。
+5. **朋友聊天與盲測模組預設關閉**：`optional.friend_chat.enabled` 預設為 `false`。若使用者要求開啟，務必先提醒：每個朋友連結內含個人 token（`/friend#t=<token>` 或獨立子網域 `chat_host`），會繞過主站 `PDI_WEB_PASSWORD` 直接進入該朋友的專屬聊天與盲測頁（無法存取主站 `/api/v2/*`），並告知可隨時在 `#/friends` 停用連結。
+6. **修改程式碼後提交前必跑稽核**：若有協助使用者二次開發並準備推送，先跑 `python3 -m unittest discover -s tests` 與 `python3 scripts/privacy_audit.py`；若有改動前端（`web/frontend/`），必須先在 `web/frontend/` 執行 `npm ci && npm run build` 確認 TypeScript 與 Vite 編譯無誤。
 
 ---
 
@@ -23,7 +24,8 @@
 - `src/ingest/`、`src/identity/`：L0 語料庫與跨平台身分對照表。
 - `src/level1/`、`src/level15/`、`src/level2/`、`src/level3/`、`src/graph/`：核心萃取管線與社群分析。
 - `src/bridge/manual_bridge.py`：零 API 費用的手動批次匯出／匯回橋接器。
-- `web/`：本機 Web 介面與分身對話（`#/chat`）。
+- `web/`：本機 Web 伺服器與後端 API（`serve.py`、`v2_api.py`、`chat_v2.py`、`model_routes.py`、選配 `friend_chat.py`／`friend_quiz.py`）。
+- `web/frontend/`：React 18 + TypeScript + Vite 5 + Tailwind CSS 3.4 前端專案（多入口 `v2.html` 主站與 `friend.html` 選配朋友聊天／盲測頁；建置產物輸出至 gitignored 的 `web/dist/`，`Dockerfile` 已內建多階段建置）。
 - `agent_api/`：唯讀 MCP Server（17 個工具）。
 
 ---
@@ -74,11 +76,13 @@
    - `python3 pdi.py run --stage community`
 2. **驗收**：確認 `data/processed/level3_v2_manual.md` 與 `data/processed/level3_v2_skill/SKILL.md` 皆已產生且非空。
 
-### 第 6 站：啟動 Web 介面與選配 MCP / Neo4j
-1. 啟動 Web：`python3 pdi.py serve`，請使用者開 `http://127.0.0.1:8099` 驗收總覽、人物、時間軸、關係圖、思維說明書與分身對話（`#/chat`）。
-2. 若使用者要接 Claude Desktop / Cursor / 其他 MCP 助理：
+### 第 6 站：啟動 Web 介面與選配模組（朋友盲測 / MCP / Neo4j）
+1. 確認前端已建置（Docker 映像檔會於多階段 build 自動完成；若本機直接跑 Python 且尚未產生 `web/dist/`，先執行 `cd web/frontend && npm ci && npm run build`）。
+2. 啟動 Web：`python3 pdi.py serve`，請使用者開 `http://127.0.0.1:8099` 驗收總覽、人物、時間軸、關係圖、思維說明書與分身對話（`#/chat`）。
+3. **（選配）朋友聊天與盲測模組**：若使用者想讓朋友試玩 AI 分身與「猜猜看」盲測，協助在 `config.yaml` 設定 `optional.friend_chat.enabled: true`（可選填 `chat_host` 啟用獨立子網域嚴格隔離，或留空使用 `/friend#t=<token>`），重啟後在右上角 `⋯` → **朋友聊天（`#/friends`）** 產生個人專屬連結與盲測題。
+4. 若使用者要接 Claude Desktop / Cursor / 其他 MCP 助理：
    - 依序執行 `python3 pdi.py mcp index` 與 `python3 pdi.py mcp selftest`（確認 17 個工具全數 OK），再協助把 `README.md` 中的 MCP stdio 設定填入對方的客戶端設定檔。
-3. 若使用者需要 Neo4j 圖資料庫視覺化，再引導執行 `python3 pdi.py export-neo4j`。
+5. 若使用者需要 Neo4j 圖資料庫視覺化，再引導執行 `python3 pdi.py export-neo4j`。
 
 ---
 

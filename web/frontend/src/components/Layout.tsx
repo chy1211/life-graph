@@ -261,7 +261,7 @@ export function Layout({
             </button>
             {moreOpen && (
               <div id="more-menu" className="absolute right-0 mt-2 w-48 panel p-1.5 text-sm">
-                {MORE_NAV.map(([k, t, mod]) => (
+                {MORE_NAV.filter(([k, , mod]) => !(k === 'friends' && mod && !modules[mod])).map(([k, t, mod]) => (
                   <a
                     key={k}
                     className={`block navlink ${mod && modules[mod] === false ? 'opacity-50' : ''}`}

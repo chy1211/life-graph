@@ -10,6 +10,7 @@ import { TimelinePage } from './pages/TimelinePage';
 import { MapPage } from './pages/MapPage';
 import { GraphPage } from './pages/GraphPage';
 import { ChatPage } from './pages/ChatPage';
+import { FriendsPage } from './pages/FriendsPage';
 import { StatusPage } from './pages/StatusPage';
 import { GooglePage } from './pages/GooglePage';
 import { HealthPage } from './pages/HealthPage';
@@ -136,6 +137,8 @@ function RouterView() {
         return <ModelsPage key={`models-${refreshTick}`} />;
       case 'chat':
         return <ChatPage />;
+      case 'friends':
+        return <FriendsPage key={`friends-${refreshTick}`} />;
       case 'status':
         return <StatusPage key={`status-${refreshTick}`} />;
       case 'progress':

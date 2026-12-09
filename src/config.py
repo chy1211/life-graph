@@ -34,6 +34,8 @@ DEFAULT_PERIODS: list[dict[str, str]] = [
 KNOWN_STAGES: tuple[str, ...] = (
     "l1", "l15", "l2", "l3_notes", "l3_think",
     "mirror_plan", "mirror_answer", "mirror_check",
+    "friend_plan", "friend_answer", "friend_check",
+    "quiz_generate", "quiz_check",
     "recent_draft", "rerun_l15", "rerun_l2", "google_interests",
 )
 
@@ -133,6 +135,32 @@ class Config:
     @property
     def period_names(self) -> list[str]:
         return [name for name, _, _ in self.life_periods]
+
+    @property
+    def friend_chat_enabled(self) -> bool:
+        env = os.environ.get("PDI_FRIEND_CHAT", "").strip().lower()
+        if env in ("1", "true", "yes", "on"):
+            return True
+        if env in ("0", "false", "no", "off"):
+            return False
+        fc = self.optional.get("friend_chat")
+        return bool(isinstance(fc, dict) and fc.get("enabled"))
+
+    @property
+    def friend_chat_host(self) -> str:
+        env = os.environ.get("PDI_FRIEND_CHAT_HOST", "").strip()
+        if env:
+            return env
+        fc = self.optional.get("friend_chat")
+        return str(fc.get("chat_host") or "").strip() if isinstance(fc, dict) else ""
+
+    @property
+    def friend_public_base_url(self) -> str:
+        env = os.environ.get("PDI_FRIEND_PUBLIC_URL", "").strip()
+        if env:
+            return env.rstrip("/")
+        fc = self.optional.get("friend_chat")
+        return str(fc.get("public_base_url") or "").strip().rstrip("/") if isinstance(fc, dict) else ""
 
     def period_of(self, date_str: str | None) -> str | None:
         if not date_str or len(date_str) < 7:

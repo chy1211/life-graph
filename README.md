@@ -163,13 +163,17 @@ python3 pdi.py bridge import --stage l2_years
 
 ## 啟動 Web 介面與分身對話
 
+本機直接執行前，請先建置前端（`docker compose up -d --build` 會透過多階段 `Dockerfile` 自動建置）：
+
 ```bash
+cd web/frontend && npm ci && npm run build && cd ../..
 python3 pdi.py serve
 # 預設僅監聽 http://127.0.0.1:8099
 ```
 
 - 瀏覽器開啟 `http://127.0.0.1:8099`，可在右上角 `⋯` 選單進入 **我的現況（`#/status`）**、**模型設定（`#/models`）**、**萃取進度（`#/progress`）**，以及已匯入的 **Google 紀錄 / 健康 / 音樂** 頁面。
 - **遠端存取安全**：若要透過反向代理對外開放，請務必在 `.env` 設定 `PDI_WEB_PASSWORD=<強密碼>`，系統會自動啟用 `/login` 登入頁與 `HttpOnly` Cookie 驗證。
+- **選配：朋友聊天與盲測模組（預設關閉）**：在 `config.yaml` 設定 `optional.friend_chat.enabled: true` 後，主站選單會出現 **朋友聊天（`#/friends`）**，可為指定朋友產生專屬連結、檢視對話與糾正分身語氣，並從歷史私訊抽出 10 題「猜猜看」盲測讓朋友分辨本人與 AI 分身。留空 `chat_host` 時透過 `/friend#t=<token>` 存取；設定 `chat_host`（如 `chat.example.com`）則該子網域會嚴格隔離，僅開放朋友頁與 `/api/friend/*`。
 
 ---
 

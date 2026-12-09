@@ -126,3 +126,11 @@ optional:
   health:
     fit_cutoff_date: ""
     ecg_code_map: {}
+  # 選配：朋友聊天與盲測模組（預設關閉；開啟後可在 #/friends 產生專屬連結）
+  friend_chat:
+    enabled: false
+    # 選填：獨立對外子網域（例如 "chat.example.com"）
+    # 留空時朋友透過主站 /friend#t=<token> 存取；填寫時該子網域將嚴格隔離，僅開放朋友頁與 /api/friend/*
+    chat_host: ""
+    # 選填：產生連結時使用的公開網址前綴（例如 "https://chat.example.com" 或 "https://life.example.com"）
+    public_base_url: ""

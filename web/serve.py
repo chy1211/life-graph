@@ -37,6 +37,14 @@ DEFAULT_HOST = os.environ.get("PDI_WEB_HOST", "127.0.0.1")
 DEFAULT_PORT = int(os.environ.get("PDI_WEB_PORT", "8099"))
 
 STATIC_PAGES = {"/v2.html"}
+FRIEND_PATHS = ("/friend", "/friend/", "/friend.html")
+FRIEND_API_PATHS = (
+    "/api/friend/me",
+    "/api/friend/chat",
+    "/api/friend/quiz",
+    "/api/friend/quiz_answer",
+    "/api/friend/quiz_result",
+)
 SITE = ("/", "/index.html", "/v2", "/v2/", "/chat", "/chat/")
 STATIC_MEDIA_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 ASSET_EXT = (".js", ".css", ".svg", ".woff2", ".woff", ".png", ".jpg", ".webp", ".map")
@@ -109,11 +117,25 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         clean = urlparse(path).path
-        if clean == "/v2.html" or _is_safe_asset(clean):
+        if clean in ("/v2.html", "/friend.html") or _is_safe_asset(clean):
             candidate = os.path.join(DIST_DIR, clean.lstrip("/"))
             if os.path.isfile(candidate):
                 return candidate
         return super().translate_path(path)
+
+    def _friend_cfg(self):
+        cfg = Config.load()
+        return cfg.friend_chat_enabled, cfg.friend_chat_host
+
+    def _is_chat_host(self) -> bool:
+        enabled, chat_host = self._friend_cfg()
+        return bool(enabled and chat_host and self.headers.get("Host", "").split(":")[0] == chat_host)
+
+    def _is_friend_public_static(self, path: str) -> bool:
+        enabled, _ = self._friend_cfg()
+        if not enabled:
+            return False
+        return path in FRIEND_PATHS or _is_safe_asset(path)
 
     def _is_authenticated(self) -> bool:
         pw = _web_password()
@@ -144,6 +166,15 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def _route_static(self) -> bool:
         p = urlparse(self.path).path
+        enabled, _ = self._friend_cfg()
+        if self._is_chat_host():
+            if p in ("/", "/index.html", "/friend", "/friend/"):
+                self.path = "/friend.html"
+            cp = urlparse(self.path).path
+            return cp == "/friend.html" or _is_safe_asset(cp)
+        if enabled and p in FRIEND_PATHS:
+            self.path = "/friend.html"
+            return True
         if p in SITE or p in ("/progress", "/progress/"):
             self.path = "/v2.html"
         return static_allowed(self.path)
@@ -188,8 +219,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/favicon.ico":
             return self._send_favicon_204()
-        if parsed.path != "/login" and not self._require_auth(is_api=False):
-            return
+        if not self._is_chat_host() and parsed.path != "/login" and not self._is_friend_public_static(parsed.path):
+            if not self._require_auth(is_api=False):
+                return
         if not self._route_static():
             self.send_error(404)
             return
@@ -199,6 +231,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/favicon.ico":
             return self._send_favicon_204()
+        if self._is_chat_host():
+            if parsed.path.startswith("/api/") or parsed.path == "/login":
+                self.send_error(404)
+                return
+            if not self._route_static():
+                self.send_error(404)
+                return
+            return super().do_GET()
         if parsed.path == "/login":
             body = LOGIN_HTML.encode("utf-8")
             self.send_response(200)
@@ -217,7 +257,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 return self._handle_l1_progress()
             self.send_error(404)
             return
-        if not self._require_auth(is_api=False):
+        if not self._is_friend_public_static(parsed.path) and not self._require_auth(is_api=False):
             return
         if not self._route_static():
             self.send_error(404)
@@ -269,6 +309,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        enabled, _ = self._friend_cfg()
+        if self._is_chat_host():
+            if parsed.path in FRIEND_API_PATHS:
+                return self._handle_friend(parsed.path.rsplit("/", 1)[1])
+            self.send_error(404)
+            return
+        if enabled and parsed.path in FRIEND_API_PATHS:
+            return self._handle_friend(parsed.path.rsplit("/", 1)[1])
         if parsed.path == "/api/auth/login":
             return self._handle_login()
         if parsed.path == "/api/auth/logout":
@@ -284,6 +332,29 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/chat_clone":
             return self._handle_chat()
         self.send_error(404)
+
+    def _handle_friend(self, what):
+        """朋友專屬聊天與盲測 API（以請求內的 token 驗證，不依賴主站登入 Cookie）。"""
+        if not self._same_origin():
+            self.send_error(403)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            import friend_chat
+            import friend_quiz
+            t = body.get("t")
+            status, payload = (
+                friend_chat.me(t) if what == "me"
+                else friend_quiz.items(t) if what == "quiz"
+                else friend_quiz.answer(t, body.get("id"), body.get("pick"), body.get("like"), body.get("comment")) if what == "quiz_answer"
+                else friend_quiz.result(t) if what == "quiz_result"
+                else friend_chat.reply(t, body.get("messages") or [])
+            )
+        except Exception as e:
+            print("[friend] error:", repr(e))
+            status, payload = 500, {"ok": False, "error": "出錯了，請稍後再試"}
+        self._json(status, payload)
 
     def _handle_login(self):
         pw = _web_password()
