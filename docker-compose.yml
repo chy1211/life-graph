@@ -1,0 +1,40 @@
+services:
+  life-graph:
+    build:
+      context: .
+      args:
+        INSTALL_OPTIONAL: "false"
+    container_name: life-graph-web
+    ports:
+      - "127.0.0.1:${PDI_WEB_PORT:-8099}:8099"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PDI_WEB_HOST=0.0.0.0
+      - PDI_WEB_PORT=8099
+      - PDI_WEB_PASSWORD=${PDI_WEB_PASSWORD:-}
+      - TZ=${TZ:-Asia/Taipei}
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./bridge_jobs:/app/bridge_jobs
+    restart: unless-stopped
+
+  # 選配：只有在執行 `docker compose --profile neo4j up -d` 時才會啟動
+  neo4j:
+    image: neo4j:5-community
+    container_name: life-graph-neo4j
+    profiles: ["neo4j"]
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    environment:
+      - NEO4J_AUTH=${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?請在 .env 設定 NEO4J_PASSWORD}
+    volumes:
+      - neo4j_data:/data
+    restart: unless-stopped
+
+volumes:
+  neo4j_data:

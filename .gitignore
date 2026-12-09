@@ -1,0 +1,53 @@
+# Personal Data, Config & Secrets (NEVER COMMIT)
+data/
+logs/
+backups/
+bridge_jobs/
+config.yaml
+.env
+.env.*
+!.env.example
+neo4j.env
+*.bak-*
+
+# Archives & Media
+*.zip
+*.tar.gz
+*.tar
+*.7z
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.mp4
+*.mov
+*.mp3
+
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+neo4j_data/
+
+# Python & Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# Demo generated data
+demo_data/

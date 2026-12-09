@@ -1,0 +1,9 @@
+# Optional modules (install only what you use)
+# MCP Server (agent_api/life_mcp.py)
+mcp>=1.2.0
+
+# Optional Neo4j graph export (src/graph/rebuild_v2.py)
+neo4j>=5.18.0
+
+# Optional iPhone encrypted backup extraction (local/iphone_backup/)
+iphone-backup-decrypt>=0.9.0

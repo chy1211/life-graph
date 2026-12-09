@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+data/
+demo_data/
+logs/
+bridge_jobs/
+tests/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/

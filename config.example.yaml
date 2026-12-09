@@ -1,0 +1,128 @@
+# ============================================================
+# Life Graph 個人設定檔範本
+# 執行 `python3 pdi.py init` 會自動引導你建立專屬的 config.yaml
+# ============================================================
+
+owner:
+  # 你的主要稱呼（會出現在網站標題、L1~L3 分析與分身 prompt 中）
+  name: "王小明"
+  # 你在各平台曾用過的顯示名稱或暱稱（用來判斷哪些訊息是你自己發的）
+  aliases:
+    - "小明"
+    - "Ming"
+  # 時區（IANA 格式）
+  timezone: "Asia/Taipei"
+
+# 人生時期定義：用來切分時間軸、社交圈與 L3 思維說明書
+# 格式為 [start, end)，YYYY-MM（"0000" 表示最早，"9999" 表示至今）
+# 可依自己的人生階段自由增刪修改（不限台灣學制）
+life_periods:
+  - name: "求學前期"
+    start: "0000"
+    end: "2018-07"
+  - name: "大學時期"
+    start: "2018-07"
+    end: "2022-07"
+  - name: "研究所與職場"
+    start: "2022-07"
+    end: "9999"
+
+# 聊天資料來源設定（相對 data/raw/ 的路徑，沒用到的留空或忽略即可）
+sources:
+  # Meta（Facebook / Instagram）官方 JSON 匯出資料夾
+  # 每個項目格式：{ label: 帳號代號, platform: facebook|instagram, path: 相對 data/raw 的目錄 }
+  # 若留空，系統會自動掃描 data/raw/facebook* 與 data/raw/instagram*
+  meta_accounts: []
+  # Discord：你的 Discord User ID（純數字字串，用來識別自己的發言）
+  discord_self_id: ""
+  discord_dir: "discord"
+  # LINE 官方匯出文字檔（.txt）放置目錄（相對 data/raw/）
+  line_txt_dir: "line_txt"
+  # LINE iPhone 加密備份解密輸出檔（進階選配，相對 data/raw/）
+  line_backup_export: "line/line_export.json"
+
+# L3 思維說明書問題清單（可用 {owner} 代表 owner.name，可自由增刪改題目）
+level3:
+  questions:
+    - key: "care"
+      prompt: "這個時期{owner}最在意什麼？時間和情緒花在哪些事上？"
+    - key: "close"
+      prompt: "{owner}怎麼對待親近的人？怎麼表達關心、生氣、道歉？"
+    - key: "conflict"
+      prompt: "遇到衝突或壓力時，{owner}第一反應是什麼？事後怎麼處理？"
+    - key: "decide"
+      prompt: "重要的決定（升學、感情、工作等）{owner}怎麼做？會問誰、看什麼、怎麼權衡？"
+    - key: "audience"
+      prompt: "對不同的人，{owner}說話的方式和透露的程度差多少？"
+    - key: "love"
+      prompt: "感情：{owner}怎麼開始、投入、相處、面對衝突、結束一段感情？有什麼反覆出現的模式？"
+    - key: "work"
+      prompt: "工作：{owner}做事的方式、對同事／主管／客戶的態度、責任感與界線？"
+    - key: "research"
+      prompt: "學習與研究：{owner}怎麼學東西、怎麼研究問題、對知識和難題的態度？"
+
+# 多 Provider 標準 OpenAI-compatible API 設定
+# 每個階段皆可指定不同 Provider，填寫格式為 "<provider>/<model_id>"
+llm:
+  providers:
+    openai:
+      base_url: "https://api.openai.com/v1"
+      api_key_env: "OPENAI_API_KEY"
+      timeout: 300
+      stream: false
+      no_temperature: false
+      note: "OpenAI 官方 API"
+    openrouter:
+      base_url: "https://openrouter.ai/api/v1"
+      api_key_env: "OPENROUTER_API_KEY"
+      timeout: 300
+      stream: false
+      no_temperature: false
+      note: "OpenRouter（單一金鑰呼叫多家模型）"
+    gemini:
+      base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+      api_key_env: "GEMINI_API_KEY"
+      timeout: 300
+      stream: false
+      no_temperature: false
+      note: "Google Gemini OpenAI-compatible 端點"
+    ollama:
+      base_url: "http://127.0.0.1:11434/v1"
+      api_key_env: "OLLAMA_API_KEY"
+      timeout: 600
+      stream: false
+      no_temperature: false
+      note: "本機 Ollama（完全離線、零費用）"
+    custom:
+      base_url: "http://127.0.0.1:8000/v1"
+      api_key_env: "CUSTOM_LLM_API_KEY"
+      timeout: 300
+      stream: false
+      no_temperature: false
+      note: "自架 OpenAI-compatible 代理（如 LiteLLM、vLLM、9Router）"
+
+  # 各階段模型順序（第一個為主模型，其餘依序為備援）
+  # 若想省 API 費，L1.5 / L2 / L3 也可改用 `python3 pdi.py bridge` 零費用橋接模式
+  stages:
+    l1: ["openai/gpt-4o-mini"]
+    l15: ["openai/gpt-4o-mini"]
+    l2: ["openai/gpt-4o-mini"]
+    l3_notes: ["openai/gpt-4o-mini"]
+    l3_think: ["openai/gpt-4o"]
+    mirror_plan: ["openai/gpt-4o-mini"]
+    mirror_answer: ["openai/gpt-4o"]
+    mirror_check: ["openai/gpt-4o-mini"]
+    recent_draft: ["openai/gpt-4o-mini"]
+    rerun_l15: ["openai/gpt-4o-mini"]
+    rerun_l2: ["openai/gpt-4o-mini"]
+    google_interests: ["openai/gpt-4o-mini"]
+
+# 選配生活資料模組設定（未匯入對應資料時，網站會自動隱藏該頁籤）
+optional:
+  place_labels_file: ""
+  google:
+    trips_file: ""
+    flights_file: ""
+  health:
+    fit_cutoff_date: ""
+    ecg_code_map: {}
