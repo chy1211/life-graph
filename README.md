@@ -18,6 +18,8 @@
 
 ---
 
+> **想讓 AI 幫你一步步裝完？** 直接把這個資料夾交給你的 Coding Agent（如 Claude Code、Codex、Cursor、Gemini CLI 等），它會自動讀取根目錄的 [`AGENTS.md`](AGENTS.md)，一步步教你匯出資料、檢查設定、控管 API 費用並跑完整套圖譜。
+
 ## 1 分鐘快速體驗（Demo 模式）
 
 不用準備任何真實個資，直接產生一套 100% 虛構角色「林小森」的完整假資料並啟動網頁：
@@ -89,7 +91,7 @@ python3 pdi.py check-config --ping
 
 ## 匯入你的個人資料
 
-將各平台匯出的檔案放到 `data/raw/` 對應資料夾：
+將各平台匯出的檔案放到 `data/raw/` 對應資料夾（詳細的各平台點擊步驟與常見雷區請看 [`docs/EXPORT_GUIDE.md`](docs/EXPORT_GUIDE.md)）：
 
 | 資料來源 | 放置位置 | 匯出方式 |
 | --- | --- | --- |
